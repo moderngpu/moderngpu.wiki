@@ -55,7 +55,7 @@ Hello from thread 9
 ```
 This simple example defines a behavior function which takes one argument and prints it to the console. It is combined with the `transform` pattern, which invokes it once on each of the 10 input work-items. The behavior is a device-tagged lambda. We must mark it with `MGPU_DEVICE` (or `__device__`) after the capture list `[]` and before the arguments list `(int index)`. Under CUDA 7.5 you must compile with `--expt-extended-lambda` to enable device-tagged lambdas.
 
-## Argument passing with lambda capture
+## Lambda capture
 
 **lamdda_capture.cu**
 ```cpp
@@ -87,7 +87,7 @@ int main(int argc, char** argv) {
 ```
 This example computes `a * exp(b * index)` into device memory for 1000 indices. It uses lambda closure to capture three arguments from the host: coefficients `a` and `b` and the pointer to device memory `output`. Use the capture list `[=]` to capture any arguments from the host by value. Because host and device codes reside in different address spaces, arguments cannot be captured (or passed) by reference.
 
-## Argument passing with variadics
+## Variadic arguments
 
 Lambda capture is the most convenient but not the only way to pass arguments from the host into kernels. 
 
@@ -197,7 +197,7 @@ The second usage of `transform` passes `input` and `output` into the `transform`
 
 The use of restricted pointers may have downsides, but these are mostly hypothetical. Because more values are loaded before being stored back out, register pressure is higher and occupancy may suffer. Still, the increase in ILP almost certainly outweighs the slight loss in thread-level parallelism resulting from diminished occupancy.
 
-## Restricted arguments with advanced patterns
+### Restricted arguments with advanced patterns
 
 **interval_move** is an advanced operation with a simple implementation. It's a simple behavior for the _load-balancing search_ pattern **transform_lbs**, which performs a load-balanced and vectorized set of array copy operations. Each segment has a length specified by the segments descriptor array. Each segment also has a starting array in the output array (its _scatter_ offset) starting offset in the input array (its _gather_ offset). Because all work-items (i.e. elements to be copied) in each segment share the same scatter and gather offsets, and those offsets are encoded exactly once per segment, they can be loaded automatically in an optimized way by the load-balancing search pattern, bound together into a tuple, and passed to the behavior function. The behavior then adds the rank of the work-item (i.e. the offset of the element within the segment) to the segment's gather and scatter offsets and loads and stores to them, respectively.
 
@@ -269,6 +269,7 @@ This implementation differs only that the input and output parameters are passed
 Always look for opportunities to overlap loads from global memory. The moderngpu patterns aggressively overlap for data generated and consumed internally, and the automatic \_\_restrict\_\_ promotion on variadically-passed pointer arguments allows access to behavior data to be similarly optimized.
 
 ## Launch box
+
 **`tut_03_launch_box.cu`**
 ```cpp
 int main(int argc, char** argv) {
@@ -317,7 +318,7 @@ struct launch_cta_t {
 ```
 `nt` controls the size of the CTA (thread block) in threads. `vt` is the number of values per thread (grain size). `vt0` is the number of unconditional loads of input made in cooperative parallel kernels (usually set to `vt` for regularly parallel functions and `vt - 1` for load-balancing search functions). `occ` is the occupancy argument of the `__launch_bounds__` kernel decorator. It specifies the minimum CTAs launched concurrently on each SM. 0 is the default, and allows the register allocator to optimize away spills by allocating many registers to hold live state. Setting a specific value for this increases occupancy by limiting register usage, but potentially causes spills to local memory. `arch_xx_cta` structs support all four arguments, although `nt` is the only argument required.
 
-## Launch box with custom launch parameters
+## Custom launch parameters
 
 **`tut_04_launch_custom.cu`**
 ```cpp
