@@ -55,7 +55,7 @@ Hello from thread 9
 ```
 This simple example defines a behavior function which takes one argument and prints it to the console. It is combined with the `transform` pattern, which invokes it once on each of the 10 input work-items. The behavior is a device-tagged lambda. We must mark it with `MGPU_DEVICE` (or `__device__`) after the capture list `[]` and before the arguments list `(int index)`. Under CUDA 7.5 you must compile with `--expt-extended-lambda` to enable device-tagged lambdas.
 
-## Argument passing with lambda capture.
+## Argument passing with lambda capture
 
 **lamdda_capture.cu**
 ```cpp
@@ -87,7 +87,7 @@ int main(int argc, char** argv) {
 ```
 This example computes `a * exp(b * index)` into device memory for 1000 indices. It uses lambda closure to capture three arguments from the host: coefficients `a` and `b` and the pointer to device memory `output`. Use the capture list `[=]` to capture any arguments from the host by value. Because host and device codes reside in different address spaces, arguments cannot be captured (or passed) by reference.
 
-## Argument passing with variadics.
+## Argument passing with variadics
 
 Lambda capture is the most convenient but not the only way to pass arguments from the host into kernels. 
 
@@ -317,7 +317,7 @@ struct launch_cta_t {
 ```
 `nt` controls the size of the CTA (thread block) in threads. `vt` is the number of values per thread (grain size). `vt0` is the number of unconditional loads of input made in cooperative parallel kernels (usually set to `vt` for regularly parallel functions and `vt - 1` for load-balancing search functions). `occ` is the occupancy argument of the `__launch_bounds__` kernel decorator. It specifies the minimum CTAs launched concurrently on each SM. 0 is the default, and allows the register allocator to optimize away spills by allocating many registers to hold live state. Setting a specific value for this increases occupancy by limiting register usage, but potentially causes spills to local memory. `arch_xx_cta` structs support all four arguments, although `nt` is the only argument required.
 
-## Launch box with custom launch parameters.
+## Launch box with custom launch parameters
 
 **`tut_04_launch_custom.cu`**
 ```cpp
