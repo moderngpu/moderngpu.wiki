@@ -14,6 +14,11 @@
 **programming**
 * [[Patterns and behaviors]]
 * [[Launching kernels]]
+  * [Lambda capture](Launching-kernels#lambda-capture)
+  * [Variadic arguments](Launching-kernels#variadic-arguments)
+  * [Restricted arguments](Launching-kernels#restricted-arguments)
+  * [Launch box](Launching-kernels#launch-box)
+  * [Custom launch parameters](Launching-kernels#custom-launch-parameters)
 
 **segmented programming**
 * [[Load-balancing search]]
