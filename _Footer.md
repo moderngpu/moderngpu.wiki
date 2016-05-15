@@ -1,0 +1,1 @@
+moderngpu 2.0 - copyright 2016 - [Sean Baxter](https://www.twitter.com/moderngpu)
