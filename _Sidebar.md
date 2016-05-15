@@ -16,8 +16,10 @@
 * [[Launching kernels]]
 
 **segmented programming**
+* [[Load-balancing search]]
 
 **API reference**
+* [[api]]
 
 **[[moderngpu 1.0]]**
   * [FAQ](https://moderngpu.github.io/faq.html)
