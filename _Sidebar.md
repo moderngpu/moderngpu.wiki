@@ -1,4 +1,4 @@
-[[Introduction]]
-[[Getting started]]
-[[Patterns and behaviors]]
-[[Launching kernels]]
+* [[Introduction]]
+* [[Getting started]]
+* [[Patterns and behaviors]]
+* [[Launching kernels]]
