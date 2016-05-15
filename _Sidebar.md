@@ -3,7 +3,7 @@
 * [[LICENSE]]
 * [[Introduction]]
 * [[Getting started]]
-  * [Testing](Getting-started#Testing-the-library)
+  * [Testing](Getting-started#testing-the-library)
 
 **programming**
 * [[Patterns and behaviors]]
