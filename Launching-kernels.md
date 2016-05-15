@@ -151,22 +151,22 @@ In this example we call the `transform` pattern with a block size of 128 threads
   }, 0, context);
 ```
 ```
-/*01b0*/               LDG.E R0, [R2];                      /* 0xeed4200000070200 */
-/*01b8*/               SHL R6, R0, 0x1;                     /* 0x3848000000170006 */
-                                                            /* 0x011fc8000e4001f2 */
-/*01c8*/               STG.E [R4], R6;                      /* 0xeedc200000070406 */
-/*01d0*/               LDG.E R0, [R2+0x200];                /* 0xeed4200020070200 */
-/*01d8*/               SHL R7, R0, 0x1;                     /* 0x3848000000170007 */
-                                                            /* 0x011f88000e4001f2 */
-/*01e8*/               STG.E [R4+0x200], R7;                /* 0xeedc200020070407 */
-/*01f0*/               LDG.E R0, [R2+0x400];                /* 0xeed4200040070200 */
-/*01f8*/               SHL R9, R0, 0x1;                     /* 0x3848000000170009 */
-                                                            /* 0x011fc8000e4001f2 */
-/*0208*/               STG.E [R4+0x400], R9;                /* 0xeedc200040070409 */
-/*0210*/               LDG.E R0, [R2+0x600];                /* 0xeed4200060070200 */
-/*0218*/               SHL R10, R0, 0x1;                    /* 0x384800000017000a */
-                                                            /* 0x001ffc00ffe001f1 */
-/*0228*/               STG.E [R4+0x600], R10;               /* 0xeedc20006007040a */
+/*01b0*/           LDG.E R0, [R2];                      /* 0xeed4200000070200 */
+/*01b8*/           SHL R6, R0, 0x1;                     /* 0x3848000000170006 */
+                                                        /* 0x011fc8000e4001f2 */
+/*01c8*/           STG.E [R4], R6;                      /* 0xeedc200000070406 */
+/*01d0*/           LDG.E R0, [R2+0x200];                /* 0xeed4200020070200 */
+/*01d8*/           SHL R7, R0, 0x1;                     /* 0x3848000000170007 */
+                                                        /* 0x011f88000e4001f2 */
+/*01e8*/           STG.E [R4+0x200], R7;                /* 0xeedc200020070407 */
+/*01f0*/           LDG.E R0, [R2+0x400];                /* 0xeed4200040070200 */
+/*01f8*/           SHL R9, R0, 0x1;                     /* 0x3848000000170009 */
+                                                        /* 0x011fc8000e4001f2 */
+/*0208*/           STG.E [R4+0x400], R9;                /* 0xeedc200040070409 */
+/*0210*/           LDG.E R0, [R2+0x600];                /* 0xeed4200060070200 */
+/*0218*/           SHL R10, R0, 0x1;                    /* 0x384800000017000a */
+                                                        /* 0x001ffc00ffe001f1 */
+/*0228*/           STG.E [R4+0x600], R10;               /* 0xeedc20006007040a */
 ```
 In the first usage of `transform`, the input and output pointers are passed by lambda capture. The moderngpu library has no chance to tag these with the \_\_restrict\_\_ qualifier, and so the compiler assumes pointer aliasing and evaluates the behavior function four times in sequence. The SM waits hundreds of cycles for each LDG instruction to return data, so it can shift it and store it back out. Unless occupancy is high, kernels with sequential load/store pairs are very often latency limited.
 ```cpp
@@ -176,22 +176,22 @@ In the first usage of `transform`, the input and output pointers are passed by l
   }, 0, context, input, output);
 ```  
 ```
-/*01b0*/               LDG.E.CI R6, [R2];                   /* 0xeed4a00000070206 */
-/*01b8*/               LDG.E.CI R0, [R2+0x200];             /* 0xeed4a00020070200 */
-                                                            /* 0x011fc800162000b1 */
-/*01c8*/               LDG.E.CI R7, [R2+0x400];             /* 0xeed4a00040070207 */
-/*01d0*/               LDG.E.CI R8, [R2+0x600];             /* 0xeed4a00060070208 */
-/*01d8*/               SHL R6, R6, 0x1;                     /* 0x3848000000170606 */
-                                                            /* 0x041fc0003e4087f0 */
-/*01e8*/     {         SHL R9, R0, 0x1;                     /* 0x3848000000170009 */
-/*01f0*/               STG.E [R4], R6;        }             /* 0xeedc200000070406 */
-/*01f8*/     {         SHL R10, R8, 0x1;                    /* 0x384800000017080a */
-/*0208*/               STG.E [R4+0x200], R9;        }       /* 0x0007c800fc4001f1 */
-                                                            /* 0xeedc200020070409 */
-/*0210*/               SHL R7, R7, 0x1;                     /* 0x3848000000170707 */
-/*0218*/               STG.E [R4+0x400], R7;                /* 0xeedc200040070407 */
-                                                            /* 0x001ffc00ffe001f1 */
-/*0228*/               STG.E [R4+0x600], R10;               /* 0xeedc20006007040a */
+/*01b0*/           LDG.E.CI R6, [R2];                   /* 0xeed4a00000070206 */
+/*01b8*/           LDG.E.CI R0, [R2+0x200];             /* 0xeed4a00020070200 */
+                                                        /* 0x011fc800162000b1 */
+/*01c8*/           LDG.E.CI R7, [R2+0x400];             /* 0xeed4a00040070207 */
+/*01d0*/           LDG.E.CI R8, [R2+0x600];             /* 0xeed4a00060070208 */
+/*01d8*/           SHL R6, R6, 0x1;                     /* 0x3848000000170606 */
+                                                        /* 0x041fc0003e4087f0 */
+/*01e8*/     {     SHL R9, R0, 0x1;                     /* 0x3848000000170009 */
+/*01f0*/           STG.E [R4], R6;        }             /* 0xeedc200000070406 */
+/*01f8*/     {     SHL R10, R8, 0x1;                    /* 0x384800000017080a */
+/*0208*/           STG.E [R4+0x200], R9;        }       /* 0x0007c800fc4001f1 */
+                                                        /* 0xeedc200020070409 */
+/*0210*/           SHL R7, R7, 0x1;                     /* 0x3848000000170707 */
+/*0218*/           STG.E [R4+0x400], R7;                /* 0xeedc200040070407 */
+                                                        /* 0x001ffc00ffe001f1 */
+/*0228*/           STG.E [R4+0x600], R10;               /* 0xeedc20006007040a */
 ```
 The second usage of `transform` passes `input` and `output` into the `transform` pattern, and the pattern tags them with the \_\_restrict\_\_ qualifier passes them back to the lambda. Because a guarantee has been made that the pointers do not alias, the compiler factors the load instructions to the top, issuing all four at once. If a load takes 400 cycles, we now only wait for that duration once, rather than waiting for it four times sequentially.
 
@@ -218,16 +218,16 @@ void interval_move1(input_it input, int count, segments_it segments,
 }
 ```
 ```
-/*13d0*/                   LDG.E R0, [R16];                 /* 0xeed4200000071000 */
-/*13d8*/                   STG.E [R6], R0;                  /* 0xeedc200000070600 */
-                                                            /* 0x0012c8087e400272 */
-/*13e8*/                   LDG.E R2, [R18];                 /* 0xeed4200000071202 */
-/*13f0*/                   STG.E [R8], R2;                  /* 0xeedc200000070802 */
-/*13f8*/                   LDG.E R3, [R10];                 /* 0xeed4200000070a03 */
-                                                            /* 0x0403c420164105fd */
-/*1408*/                   STG.E [R4], R3;                  /* 0xeedc200000070403 */
-/*1410*/                   LDG.E R12, [R12];                /* 0xeed4200000070c0c */
-/*1418*/                   STG.E [R14], R12;                /* 0xeedc200000070e0c */
+/*13d0*/               LDG.E R0, [R16];                 /* 0xeed4200000071000 */
+/*13d8*/               STG.E [R6], R0;                  /* 0xeedc200000070600 */
+                                                        /* 0x0012c8087e400272 */
+/*13e8*/               LDG.E R2, [R18];                 /* 0xeed4200000071202 */
+/*13f0*/               STG.E [R8], R2;                  /* 0xeedc200000070802 */
+/*13f8*/               LDG.E R3, [R10];                 /* 0xeed4200000070a03 */
+                                                        /* 0x0403c420164105fd */
+/*1408*/               STG.E [R4], R3;                  /* 0xeedc200000070403 */
+/*1410*/               LDG.E R12, [R12];                /* 0xeed4200000070c0c */
+/*1418*/               STG.E [R14], R12;                /* 0xeedc200000070e0c */
 ```
 
 Because of the expressiveness of `transform_lbs`, the interval move function is implemented with a one-line behavior. This version uses lambda capture to access the input and output pointers. Although the results of this function are undefined when the input and output pointers reference overlapping memory (it would have to be written very carefully to give deterministic results), the compiler still generates code assuming pointer aliasing rules apply. Using a grain size of four, we see the four load/store pairs in the program's disassembly. This is still good code generation--much logic has been factored away from the IO and hoisted to the top of the code. But still, this sequence generates unnecessary dependencies, and the function will not perform as well as it could.
@@ -251,18 +251,18 @@ void interval_move2(input_it input, int count, segments_it segments,
 }
 ```
 ```
-/*13d0*/                   LDG.E.CI R0, [R16];              /* 0xeed4a00000071000 */
-/*13d8*/                   LDG.E.CI R2, [R18];              /* 0xeed4a00000071202 */
-                                                            /* 0x010fc800162002b1 */
-/*13e8*/                   LDG.E.CI R3, [R10];              /* 0xeed4a00000070a03 */
-/*13f0*/                   LDG.E.CI R12, [R12];             /* 0xeed4a00000070c0c */
-/*13f8*/                   STG.E [R6], R0;                  /* 0xeedc200000070600 */
-                                                            /* 0x0003c800fe6084f1 */
-/*1408*/                   STG.E [R8], R2;                  /* 0xeedc200000070802 */
-/*1410*/                   DEPBAR.LE SB5, 0x1;              /* 0xf0f0000034170000 */
-/*1418*/                   STG.E [R4], R3;                  /* 0xeedc200000070403 */
-                                                            /* 0x001ffc00ffe100f1 */
-/*1428*/                   STG.E [R14], R12;                /* 0xeedc200000070e0c */
+/*13d0*/               LDG.E.CI R0, [R16];              /* 0xeed4a00000071000 */
+/*13d8*/               LDG.E.CI R2, [R18];              /* 0xeed4a00000071202 */
+                                                        /* 0x010fc800162002b1 */
+/*13e8*/               LDG.E.CI R3, [R10];              /* 0xeed4a00000070a03 */
+/*13f0*/               LDG.E.CI R12, [R12];             /* 0xeed4a00000070c0c */
+/*13f8*/               STG.E [R6], R0;                  /* 0xeedc200000070600 */
+                                                        /* 0x0003c800fe6084f1 */
+/*1408*/               STG.E [R8], R2;                  /* 0xeedc200000070802 */
+/*1410*/               DEPBAR.LE SB5, 0x1;              /* 0xf0f0000034170000 */
+/*1418*/               STG.E [R4], R3;                  /* 0xeedc200000070403 */
+                                                        /* 0x001ffc00ffe100f1 */
+/*1428*/               STG.E [R14], R12;                /* 0xeedc200000070e0c */
 ```
 This implementation differs only that the input and output parameters are passed variadically to `transform_lbs`. The compiler can now re-order the memory operations, which it does, overlapping all four loads to the input array.
 
