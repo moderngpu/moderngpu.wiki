@@ -1,5 +1,5 @@
 **moderngpu 2.0**
-* [README](https://raw.githubusercontent.com/moderngpu/moderngpu/master/README.md)
+* [[README]]
 * [[LICENSE]]
 * [[Getting started]]
 
