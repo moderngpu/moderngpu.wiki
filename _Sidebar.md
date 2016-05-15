@@ -3,7 +3,9 @@
 * [[LICENSE]]
 * [[Introduction]]
 * [[Getting started]]
-  * [Testing](Getting-started#testing-the-library)
+  * [Cloning the source](Getting-started#cloning-the-source)
+  * [Compiling](Getting-started#compiling)
+  * [Testing the library](Getting-started#testing-the-library)
 
 **programming**
 * [[Patterns and behaviors]]
