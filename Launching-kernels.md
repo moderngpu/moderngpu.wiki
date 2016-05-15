@@ -1,28 +1,30 @@
-# Patterns and behaviors
+# Launching kernels
 
-moderngpu exposes functionality through templated _pattern_ functions. The user specializes these patterns with concrete _behaviors_, typically written as C++ lambdas. The pattern launches a kernel, computes a _context_ for each work-item, and invokes the behavior on each work-item, providing the corresponding context.
+moderngpu abstracts away the chevron `<<< >>>` mechanism normally used to launch kernels. Instead, users specialize the low-level `cta_launch`, `cta_transform` or `transform` pattern with their own kernel behavior.
 
-moderngpu provides patterns useful for many operations:
+**transform.hxx**
+```cpp
+// Call f(tid, cta) for each CTA from 0 to num_ctas - 1.
+template<typename launch_box, typename func_t, typename... args_t>
+void cta_launch(func_t f, int num_ctas, context_t& context, args_t... args);
 
-1. **cta_launch** - Launch a grid of cooperative thread arrays (CTAs) and pass the behavior function the index of the thread (threadIdx.x) and CTA (blockIdx.x).
-2. **cta_transform** - Launch a grid of CTAs, but size them according to the number of work-items that can be processed given the architecture's specified _launch box_.
-3. **transform** - A non-cooperative method. Invoke the behavior once for each work-item.
-4. **transform_reduce** - Call a behavior once for each work-item and recursively reduce the return values with a user-provided reducer. This pattern enables array-wide sum, max, and min operations.
-5. **transform_scan** - Like `transform_reduce`, but computes a reduction for each interval from the start of the array to each element. For an addition operator this is the [prefix sum](https://en.wikipedia.org/wiki/Prefix_sum) operation. 
-6. **transform_lbs** - A vectorized and load-balanced `transform` implemented using _load-balancing search_. The caller specifies the geometry of the problem with a segments descriptor array and the behavior is invoked for each work-item, providing both the ID of the segment the work-item belongs to and its rank within the segment. This is the signature pattern of moderngpu.
-7. **lbs_segreduce** - Fold together all values in each segment and return one reduction value per segment. The behavior is invoked with the segment ID and rank of each work-item. This pattern makes for consistent performance for simultaneous processing of many irregularly-shaped problems.
-8. **transform_compact** - An efficient two-pass pattern for conditionally selecting and compacting elements of an array.
-9. **lbs_workcreate** - Dynamic work-creation accelerated with load-balancing search. This is a two-pass pattern. On the upsweep the pattern returns the number of output work-items to stream for each input work-item. On the downsweep, the pattern encodes parameters for each work-creating segment. This pattern solves many problems that CUDA Dynamic Parallelism was intended to solve, but with exact load-balancing and requiring no special hardware mechanisms.
+// Call f(tid, cta) for each CTA required to process count work-items.
+template<typename launch_box, typename func_t, typename... args_t>
+void cta_transform(func_t f, int count, context_t& context, args_t... args);
 
-moderngpu also includes traditional bulk-synchronous parallel general-purpose functions. Most of these can be adapted to the pattern-behavior model with the use of _lambda iterators_, which wrap lambda behavior functions in the interface of pointers.
+// Execute f(index) for each index from 0 to count - 1.
+template<typename launch_t, typename func_t, typename... args_t>
+void transform(func_t f, size_t count, context_t& context, args_t... args);
 
-* **reduce** and **scan** are the iterator-oriented equivalents of `transform_reduce` and `transform_scan`.
-* **merge**, **bulk_remove** and **bulk_insert** are general-purpose array construction functions.
-* **mergesort** is a basic array-wide sort. **segmented_sort** is an advanced mergesort that sorts keys and values within segments defined by a segments descriptor array. Thanks to a novel short-circuiting feature, `segmented_sort` actually improves in performance as the number of segments to sort increases.
-* **sorted_search** is a vectorized sorted search. A binary search looks for a needle in a sorted haystack. The vectorized sorted search looks for an array of sorted needles in a sorted haystack. A problem with _n_ needles and _m_ haystack items requires _O(n log m) operations to binary search but only _O(n + m) operations to sorted search. This is a critical function for implementing database operations.
-* **inner_join** is a relational join operator. It's a demonstration of the power of combining vectorized sorted search with the load-balancing search and useful in its own right.
+template<size_t nt = 128, int vt = 1, typename func_t, typename... args_t>
+void transform(func_t f, size_t count, context_t& context, args_t... args);
+```
+These kernel primitives are not provided with the goal of abstracting the user from the CUDA launch mechanisms, but rather to add few valuable services. These are chiefly:
+1. Argument passing with lambda capture.
+2. Variadic argument passing with automatic restrict tagging of pointers.
+3. Architecture-specific tuning and behaviors with launch box.
 
-## Patterns and arguments
+To launch a kernel, provide a \_\_device\_\_-tagged lambda to a kernel pattern. 
 
 **no_capture.cu**
 ```cpp
@@ -55,6 +57,8 @@ Hello from thread 9
 ```
 This simple example defines a behavior function which takes one argument and prints it to the console. It is combined with the `transform` pattern, which invokes it once on each of the 10 input work-items. The behavior is a device-tagged lambda. We must mark it with `MGPU_DEVICE` (or `__device__`) after the capture list `[]` and before the arguments list `(int index)`. Under CUDA 7.5 you must compile with `--expt-extended-lambda` to enable device-tagged lambdas.
 
+## Argument passing with lambda capture.
+
 **lamdda_capture.cu**
 ```cpp
 #include <moderngpu/transform.hxx>
@@ -85,7 +89,7 @@ int main(int argc, char** argv) {
 ```
 This example computes `a * exp(b * index)` into device memory for 1000 indices. It uses lambda closure to capture three arguments from the host: coefficients `a` and `b` and the pointer to device memory `output`. Use the capture list `[=]` to capture any arguments from the host by value. Because host and device codes reside in different address spaces, arguments cannot be captured (or passed) by reference.
 
-## Variadic arguments
+## Argument passing with variadics.
 
 Lambda capture is the most convenient but not the only way to pass arguments from the host into kernels. 
 
@@ -265,3 +269,104 @@ void interval_move2(input_it input, int count, segments_it segments,
 This implementation differs only that the input and output parameters are passed variadically to `transform_lbs`. The compiler can now re-order the memory operations, which it does, overlapping all four loads to the input array.
 
 Always look for opportunities to overlap loads from global memory. The moderngpu patterns aggressively overlap for data generated and consumed internally, and the automatic \_\_restrict\_\_ promotion on variadically-passed pointer arguments allows access to behavior data to be similarly optimized.
+
+## Launch box
+**`tut_03_launch_box.cu`**
+```cpp
+int main(int argc, char** argv) {
+  standard_context_t context;
+
+  // One of these will be aliased to sm_ptx when the device code is compiled.
+  typedef launch_box_t<
+    arch_20_cta<128, 8>,    // Big Fermi GF100/GF110  eg GTX 580
+    arch_21_cta<128, 4>,    // Lil Fermi GF10x/GF11x  eg GTX 550
+    arch_30_cta<256, 4>,    // Lil Kepler GK10x       eg GTX 680
+    arch_35_cta<256, 8>,    // Big Kepler GK110+      eg GTX 780 Ti
+    arch_37_cta<256, 16>,   // Huge Kepler GK210      eg Tesla K80
+    arch_50_cta<256, 8>,    // Lil Maxwell GM10x      eg GTX 750
+    arch_52_cta<256, 16>    // Big Maxwell GM20x      eg GTX 980 Ti
+  > launch_t;
+
+  // We use [] to request no lambda closure. We aren't using values from
+  // the surrounding scope--we're only using types.
+  auto k = [] MGPU_DEVICE(int tid, int cta) {
+    typedef typename launch_t::sm_ptx params_t;
+    enum { nt = params_t::nt, vt = params_t::vt };
+
+    if(!tid) printf("Standard launch box: nt = %d vt = %d\n", nt, vt);
+  };
+  cta_launch<launch_t>(k, 1, context);
+
+  context.synchronize();
+
+  return 0;
+}
+```
+On a GTX Titan (sm_35) device:
+```
+Standard launch box: nt = 256 vt = 8
+```
+The launch box mechanism in moderngpu 1.0 has been refactored and is more powerful and flexible than ever. One of the philosophies of the improved moderngpu is to push tuning out of the library and to the user. The library cannot anticipate every use, every type that its functions are specialized over, every operator used, or every length and distribution of data. It's not feasible to choose constants for each library function that provides the best performance for every variant. 
+
+The user can specialize the variadic template class `launch_box_t` with a set of tuning parameters for each target architecture. The specialized types are typedef'd to symbols `sm_30`, `sm_35`, `sm_52` and so on. When the compiler generates device-side code, the `__CUDA_ARCH__` symbol is used to typedef `sm_ptx` to a a specific device architecture inside the launch box. The kernel definition (inside lambda `k` in this tutorial) extracts its parameters from the `sm_ptx` symbol of the launch box. Note that the launch box is not explicitly passed to the kernel, but accessed by name from the enclosing scope.
+
+`arch_xx_cta` parameter structs derive the `launch_cta_t` primitive, which defines four parameters:
+```cpp
+template<int nt_, int vt_ = 1, int vt0_ = vt_, int occ_= 0>
+struct launch_cta_t {
+  enum { nt = nt_, vt = vt_, vt0 = vt0_, occ = occ_ };
+};
+```
+`nt` controls the size of the CTA (thread block) in threads. `vt` is the number of values per thread (grain size). `vt0` is the number of unconditional loads of input made in cooperative parallel kernels (usually set to `vt` for regularly parallel functions and `vt - 1` for load-balancing search functions). `occ` is the occupancy argument of the `__launch_bounds__` kernel decorator. It specifies the minimum CTAs launched concurrently on each SM. 0 is the default, and allows the register allocator to optimize away spills by allocating many registers to hold live state. Setting a specific value for this increases occupancy by limiting register usage, but potentially causes spills to local memory. `arch_xx_cta` structs support all four arguments, although `nt` is the only argument required.
+
+## Launch box with custom launch parameters.
+
+**`tut_04_launch_custom.cu`**
+```cpp
+enum modes_t {
+  mode_basic = 1000,
+  mode_enhanced = 2000, 
+  mode_super = 3000
+};
+
+template<int nt_, modes_t mode_, typename type_t_> 
+struct mode_param_t {
+  // You must define nt, vt and occ (passed to __launch_bounds__) to use 
+  // the launch box mechanism.
+  enum { nt = nt_, vt = 1, vt0 = vt, occ = 0 };    // Required enums.
+  enum { mode = mode_ };                           // Your custom enums.
+  typedef type_t_ type_t;                          // Your custom types.
+};
+
+int main(int argc, char** argv) {
+  standard_context_t context;
+
+  // Define a launch box with a custom type. Use arch_xx to associate
+  // a parameters type with a PTX version.
+  typedef launch_box_t<
+    arch_20<mode_param_t<64, mode_basic, short> >,    // HPC Fermi
+    arch_35<mode_param_t<128, mode_enhanced, int> >,  // HPC Kepler 
+    arch_52<mode_param_t<256, mode_super, int64_t> >  // HPC Maxwell
+  > launch_custom_t;
+
+  auto custom_k = [] MGPU_DEVICE(int tid, int cta) {
+    typedef typename launch_custom_t::sm_ptx params_t;
+    enum { nt = params_t::nt, mode = params_t::mode };
+    typedef typename params_t::type_t type_t;
+
+    if(!tid) 
+      printf("Custom launch box: nt = %d mode = %d sizeof(type_t)=%d\n",
+        nt, mode, sizeof(type_t));
+  };
+  cta_launch<launch_custom_t>(custom_k, 1, context);
+
+  context.synchronize();
+
+  return 0;
+}
+```
+On a GTX Titan (sm_35) device:
+```
+Custom launch box: nt = 128 mode = 2000 sizeof(type_t)=4
+```
+Custom kernels may have different tuning parameters than the `nt`, `vt`, `vt0`, `occ` constants supported by the `arch_xx_cta` structs. The launch box mechanism supports the same architecture-specific selection of parameters from user-defined structs. Your custom structure can use any enum, typedef or constexpr. `arch_xx` is a template that serves to tag a user-defined type to a PTX code version. `nt`, `vt` and `occ` are still required to utilize the `cta_launch` and `cta_transform` functions, however the user can launch kernels without providing any of those constants by using the launch chevorn `<<<num_blocks, block_size>>>` directly and accessing version-specific structures directly through the `sm_ptx` tag.
