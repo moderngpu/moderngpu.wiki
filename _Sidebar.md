@@ -1,7 +1,9 @@
-**the basics**
+**moderngpu 2.0**
 * [[README]]
-* [[Introduction]]
+* [[LICENSE]]
 * [[Getting started]]
+
+**programming**
 * [[Patterns and behaviors]]
 * [[Launching kernels]]
 
