@@ -18,6 +18,7 @@ template<size_t nt = 128, int vt = 1, typename func_t, typename... args_t>
 void transform(func_t f, size_t count, context_t& context, args_t... args);
 ```
 These kernel primitives are not provided with the goal of abstracting the user from the CUDA launch mechanisms, but rather to add few valuable services. These are chiefly:
+
 1. Argument passing with lambda capture.
 2. Variadic argument passing with automatic restrict tagging of pointers.
 3. Architecture-specific tuning and behaviors with launch box.
