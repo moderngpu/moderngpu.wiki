@@ -3,6 +3,7 @@
 * [[LICENSE]]
 * [[Introduction]]
 * [[Getting started]]
+  * [Testing](Getting-started.md#Testing-the-library)
 
 **programming**
 * [[Patterns and behaviors]]
