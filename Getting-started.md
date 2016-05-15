@@ -34,7 +34,7 @@ moderngpu uses some advanced opt-in features of the CUDA compiler. You may need 
 ## Testing the library
 
 Test your installation by compiling this simple program.
-
+**hello.cu**
 ```cpp
 #include <moderngpu/transform.hxx>
 
