@@ -1,5 +1,5 @@
 **moderngpu 2.0**
-* [[README]]
+* [README](Home)
 * [[LICENSE]]
 * [[Introduction]]
 * [[Getting started]]
