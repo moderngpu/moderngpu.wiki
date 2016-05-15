@@ -1,5 +1,3 @@
-# Patterns and behaviors
-
 moderngpu exposes functionality through templated _pattern_ functions. The user specializes these patterns with concrete _behaviors_, typically written as C++ lambdas. The pattern launches a kernel, computes a _context_ for each work-item, and invokes the behavior on each work-item, providing the corresponding context.
 
 moderngpu provides patterns useful for many operations:

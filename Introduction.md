@@ -1,4 +1,3 @@
-# Introduction
 moderngpu 2.0 is a complete rewrite of the utilities and algorithms in moderngpu. It's also the first update to that library since shortly after its release in 2013.
 
 This new version takes the algorithms from moderngpu 1.0 and combines them with new composition models to push usability to the front. moderngpu 2.0 is parsimonious in its implementation. The initial commit checks in at 5,000 lines of code. Compare to other popular CUDA libraries: [cub](http://nvlabs.github.io/cub) is 45,000 lines; [CUDPP](http://cudpp.github.io) is 26,000 lines; and [thrust](http://thrust.github.io) is north of 160,000 lines. In fact, moderngpu 0.5 might be a more fitting version number, as it's half the size of moderngpu 1.0. 

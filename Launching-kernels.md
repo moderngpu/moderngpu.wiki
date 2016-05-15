@@ -1,5 +1,3 @@
-# Launching kernels
-
 moderngpu abstracts away the chevron `<<< >>>` mechanism normally used to launch kernels. Instead, users specialize the low-level `cta_launch`, `cta_transform` or `transform` pattern with their own kernel behavior.
 
 **transform.hxx**
