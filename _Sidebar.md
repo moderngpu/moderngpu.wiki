@@ -1,3 +1,6 @@
+**[一点说明](https://github.com/moderngpu/moderngpu/wiki/%E4%B8%80%E7%82%B9%E8%AF%B4%E6%98%8E)**
+
+
 **moderngpu 2.0**
 * [README](Home)
 * [[LICENSE]]
@@ -44,4 +47,3 @@
   * [Segmented Reduction](https://moderngpu.github.io/segreduce.html)
 
 
-**[一点说明](https://github.com/moderngpu/moderngpu/wiki/%E4%B8%80%E7%82%B9%E8%AF%B4%E6%98%8E)
