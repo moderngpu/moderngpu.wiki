@@ -1,1 +1,1 @@
-moderngpu 2.0 - copyright 2021 - [Sean Baxter](https://www.twitter.com/seanbax)
+moderngpu - copyright 2021 - [Sean Baxter](https://www.twitter.com/seanbax)
