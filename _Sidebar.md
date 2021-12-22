@@ -9,6 +9,7 @@
   * [Cloning the source](Getting-started#cloning-the-source)
   * [Compiling](Getting-started#compiling)
   * [Testing the library](Getting-started#testing-the-library)
+* [[Release notes]]
 * [[CUDA tools]]
   * [nvcc and -gencode](CUDA-tools#nvcc-and--gencode)
   * [cuobjdump](CUDA-tools#cuobjdump)
